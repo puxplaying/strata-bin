@@ -9,7 +9,7 @@
 
 pkgname=strata-bin
 pkgver=$(curl -fsSL --max-time 60 'https://github.com/Niko1221/Strata/releases/latest/download/latest.json' | sed -n 's/.*"version"[^"]*"\([0-9][0-9.]*\)".*/\1/p')
-pkgrel=1
+pkgrel=2
 pkgdesc="Strata - local AI app: runs and serves large language models on consumer hardware"
 arch=('x86_64')
 url="https://github.com/Niko1221/Strata"
@@ -29,13 +29,30 @@ source=("Strata.AppImage::https://github.com/Niko1221/Strata/releases/download/v
 sha256sums=('SKIP'
             '3b26050bea645356aa3fad98cc4f42dc35ac09ffbc57b9485639fc031b6b97b1'
             '50c0d042e21247fd6dc3d5b5b20bf26d3f7ed34e65ea8ae026e27bc4e2766b5d'
-            '2a6dbde7bfcbbac2916b8cbca3dc4661c1aee8349ec31accbf4299953f7b66ce')
+            '72174d4c4d22eefbe073ef92bc7e113c2c15b4140977966acbddd813de65144e')
 noextract=('Strata.AppImage')
+
+prepare() {
+  # The runtime of the AppImage unpacks itself into the working directory, so no
+  # external squashfs tool is needed
+  chmod +x "$srcdir/Strata.AppImage"
+  cd "$srcdir"
+  ./Strata.AppImage --appimage-extract
+}
 
 package() {
   # Install AppImage
   install -dm755 "$pkgdir/opt/strata"
   install -Dm755 "$srcdir/Strata.AppImage" "$pkgdir/opt/strata/strata.AppImage"
+
+  # gdk-pixbuf loaders: the bundle's loaders.cache names its modules bare, and the
+  # bundled gdk-pixbuf is not relocatable, so it finds none of them - a window that
+  # asks the icon theme for an SVG aborts in gtkiconhelper.c. Install the modules to a
+  # fixed path; strata-desktop.sh puts that path in LD_LIBRARY_PATH, which the AppImage
+  # runtime appends to its own directories, and dlopen finds them there.
+  pixbuf_dir='usr/lib/gdk-pixbuf-2.0/2.10.0/loaders'
+  install -Dm644 -t "$pkgdir/opt/strata/loaders" \
+    "$srcdir"/squashfs-root/"$pixbuf_dir"/libpixbufloader-*.so
 
   # Icon: the desktop file asks for Icon=strata-desktop (upstream's own name)
   install -Dm644 "$srcdir/strata.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/strata-desktop.png"

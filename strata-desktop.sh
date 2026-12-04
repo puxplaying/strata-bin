@@ -10,6 +10,14 @@
 
 APPIMAGE=/opt/strata/strata.AppImage
 
+# The bundle's gdk-pixbuf loaders are listed by bare name in its loaders.cache and are
+# not resolvable from inside the mount; the package ships them in /opt/strata/loaders.
+# The AppImage runtime keeps this value by appending it to its own library paths.
+if [ -d /opt/strata/loaders ]; then
+  LD_LIBRARY_PATH="/opt/strata/loaders${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  export LD_LIBRARY_PATH
+fi
+
 if [ -z "${WEBKIT_DISABLE_DMABUF_RENDERER+set}" ]; then
   for status in /sys/class/drm/card*-*/status; do
     [ -f "$status" ] || continue
