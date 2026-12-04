@@ -9,7 +9,7 @@
 
 pkgname=strata-bin
 pkgver=$(curl -fsSL --max-time 60 'https://github.com/Niko1221/Strata/releases/latest/download/latest.json' | sed -n 's/.*"version"[^"]*"\([0-9][0-9.]*\)".*/\1/p')
-pkgrel=2
+pkgrel=1
 pkgdesc="Strata - local AI app: runs and serves large language models on consumer hardware"
 arch=('x86_64')
 url="https://github.com/Niko1221/Strata"
