@@ -29,7 +29,7 @@ source=("Strata.AppImage::https://github.com/Niko1221/Strata/releases/download/v
 sha256sums=('SKIP'
             '3b26050bea645356aa3fad98cc4f42dc35ac09ffbc57b9485639fc031b6b97b1'
             '50c0d042e21247fd6dc3d5b5b20bf26d3f7ed34e65ea8ae026e27bc4e2766b5d'
-            '72174d4c4d22eefbe073ef92bc7e113c2c15b4140977966acbddd813de65144e')
+            'a9ed567666dccdd2c617944e5fbb93da451183e16d19afb2b67ab8c3715ca174')
 noextract=('Strata.AppImage')
 
 prepare() {
@@ -45,14 +45,18 @@ package() {
   install -dm755 "$pkgdir/opt/strata"
   install -Dm755 "$srcdir/Strata.AppImage" "$pkgdir/opt/strata/strata.AppImage"
 
-  # gdk-pixbuf loaders: the bundle's loaders.cache names its modules bare, and the
-  # bundled gdk-pixbuf is not relocatable, so it finds none of them - a window that
-  # asks the icon theme for an SVG aborts in gtkiconhelper.c. Install the modules to a
-  # fixed path; strata-desktop.sh puts that path in LD_LIBRARY_PATH, which the AppImage
-  # runtime appends to its own directories, and dlopen finds them there.
+  # gdk-pixbuf and GTK input-method modules: both caches in the bundle name their modules
+  # bare, and neither gdk-pixbuf nor GTK resolves a bare name, so the SVG loader is missing
+  # (a window that asks the icon theme for an SVG aborts in gtkiconhelper.c) and the Wayland
+  # input method cannot load. Install the modules to fixed paths; strata-desktop.sh puts those
+  # paths in LD_LIBRARY_PATH, which the AppImage runtime appends to its own directories, and
+  # dlopen finds the names there.
   pixbuf_dir='usr/lib/gdk-pixbuf-2.0/2.10.0/loaders'
   install -Dm644 -t "$pkgdir/opt/strata/loaders" \
     "$srcdir"/squashfs-root/"$pixbuf_dir"/libpixbufloader-*.so
+  im_dir='usr/lib/gtk-3.0/3.0.0/immodules'
+  install -Dm644 -t "$pkgdir/opt/strata/immodules" \
+    "$srcdir"/squashfs-root/"$im_dir"/im-*.so
 
   # Icon: the desktop file asks for Icon=strata-desktop (upstream's own name)
   install -Dm644 "$srcdir/strata.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/strata-desktop.png"

@@ -10,11 +10,16 @@
 
 APPIMAGE=/opt/strata/strata.AppImage
 
-# The bundle's gdk-pixbuf loaders are listed by bare name in its loaders.cache and are
-# not resolvable from inside the mount; the package ships them in /opt/strata/loaders.
-# The AppImage runtime keeps this value by appending it to its own library paths.
-if [ -d /opt/strata/loaders ]; then
-  LD_LIBRARY_PATH="/opt/strata/loaders${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# The bundle's gdk-pixbuf loaders and GTK input-method modules are listed by bare name in
+# their caches and are not resolvable from inside the mount; the package ships them in
+# /opt/strata/loaders and /opt/strata/immodules. The AppImage runtime keeps this value by
+# appending it to its own library paths.
+EXTRA=""
+for dir in /opt/strata/loaders /opt/strata/immodules; do
+  [ -d "$dir" ] && EXTRA="$EXTRA${EXTRA:+:}$dir"
+done
+if [ -n "$EXTRA" ]; then
+  LD_LIBRARY_PATH="$EXTRA${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   export LD_LIBRARY_PATH
 fi
 
