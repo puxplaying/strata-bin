@@ -29,7 +29,7 @@ source=("Strata.AppImage::https://github.com/Niko1221/Strata/releases/download/v
 sha256sums=('SKIP'
             '3b26050bea645356aa3fad98cc4f42dc35ac09ffbc57b9485639fc031b6b97b1'
             '50c0d042e21247fd6dc3d5b5b20bf26d3f7ed34e65ea8ae026e27bc4e2766b5d'
-            'a9ed567666dccdd2c617944e5fbb93da451183e16d19afb2b67ab8c3715ca174')
+            '9061f5e3fa138df47e035ab610c86941e88992f8a1e437afb8539d8ba972b712')
 noextract=('Strata.AppImage')
 
 prepare() {
@@ -68,9 +68,7 @@ package() {
   install -Dm644 "$srcdir/strata.desktop" "$pkgdir/usr/share/applications/ai.strata.desktop.desktop"
 
   # Launcher: upstream's Exec= is strata-desktop. A wrapper instead of a plain
-  # symlink, because upstream forces WEBKIT_DISABLE_DMABUF_RENDERER=1 (window on
-  # the CPU) and only respects a value that is already set - the script exports 0
-  # when an AMD card drives a connected display, and leaves your own value alone.
-  # Drop the wrapper when upstream fixes https://github.com/Niko1221/Strata/issues/5417
+  # symlink, because it has to export the LD_LIBRARY_PATH the module fix above needs.
+  # Drop it when the bundle resolves its own caches (Strata issue #8031)
   install -Dm755 "$srcdir/strata-desktop.sh" "$pkgdir/usr/bin/strata-desktop"
 }
