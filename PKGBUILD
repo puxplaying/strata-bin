@@ -24,39 +24,16 @@ options=('!strip')
 install=strata.install
 source=("Strata.AppImage::https://github.com/Niko1221/Strata/releases/download/v${pkgver}/Strata-${pkgver}-linux-x86_64.AppImage"
         'strata.png'
-        'strata.desktop'
-        'strata-desktop.sh')
+        'strata.desktop')
 sha256sums=('SKIP'
             '3b26050bea645356aa3fad98cc4f42dc35ac09ffbc57b9485639fc031b6b97b1'
-            '50c0d042e21247fd6dc3d5b5b20bf26d3f7ed34e65ea8ae026e27bc4e2766b5d'
-            '9061f5e3fa138df47e035ab610c86941e88992f8a1e437afb8539d8ba972b712')
+            '50c0d042e21247fd6dc3d5b5b20bf26d3f7ed34e65ea8ae026e27bc4e2766b5d')
 noextract=('Strata.AppImage')
-
-prepare() {
-  # The runtime of the AppImage unpacks itself into the working directory, so no
-  # external squashfs tool is needed
-  chmod +x "$srcdir/Strata.AppImage"
-  cd "$srcdir"
-  ./Strata.AppImage --appimage-extract
-}
 
 package() {
   # Install AppImage
   install -dm755 "$pkgdir/opt/strata"
   install -Dm755 "$srcdir/Strata.AppImage" "$pkgdir/opt/strata/strata.AppImage"
-
-  # gdk-pixbuf and GTK input-method modules: both caches in the bundle name their modules
-  # bare, and neither gdk-pixbuf nor GTK resolves a bare name, so the SVG loader is missing
-  # (a window that asks the icon theme for an SVG aborts in gtkiconhelper.c) and the Wayland
-  # input method cannot load. Install the modules to fixed paths; strata-desktop.sh puts those
-  # paths in LD_LIBRARY_PATH, which the AppImage runtime appends to its own directories, and
-  # dlopen finds the names there.
-  pixbuf_dir='usr/lib/gdk-pixbuf-2.0/2.10.0/loaders'
-  install -Dm644 -t "$pkgdir/opt/strata/loaders" \
-    "$srcdir"/squashfs-root/"$pixbuf_dir"/libpixbufloader-*.so
-  im_dir='usr/lib/gtk-3.0/3.0.0/immodules'
-  install -Dm644 -t "$pkgdir/opt/strata/immodules" \
-    "$srcdir"/squashfs-root/"$im_dir"/im-*.so
 
   # Icon: the desktop file asks for Icon=strata-desktop (upstream's own name)
   install -Dm644 "$srcdir/strata.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/strata-desktop.png"
@@ -67,8 +44,7 @@ package() {
   # merges the window into the pinned entry on Wayland and on XWayland
   install -Dm644 "$srcdir/strata.desktop" "$pkgdir/usr/share/applications/ai.strata.desktop.desktop"
 
-  # Launcher: upstream's Exec= is strata-desktop. A wrapper instead of a plain
-  # symlink, because it has to export the LD_LIBRARY_PATH the module fix above needs.
-  # Drop it when the bundle resolves its own caches (Strata issue #8031)
-  install -Dm755 "$srcdir/strata-desktop.sh" "$pkgdir/usr/bin/strata-desktop"
+  # Symlink to binary: upstream's Exec= is strata-desktop
+  install -dm755 "$pkgdir/usr/bin"
+  ln -s /opt/strata/strata.AppImage "$pkgdir/usr/bin/strata-desktop"
 }
